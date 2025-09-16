@@ -1,12 +1,12 @@
 Feature: List image sizes
 
-  @require-wp-5.3
+  @require-fin-5.3
   Scenario: Basic usage
-    Given a WP install
+    Given a FIN install
     # Differing themes can have differing default image sizes. Let's stick to one.
-    And I try `wp theme install twentynineteen --activate`
+    And I try `fin theme install twentynineteen --activate`
 
-    When I run `wp media image-size`
+    When I run `fin media image-size`
     Then STDOUT should be a table containing rows:
       | name           | width     | height    | crop   | ratio |
       | full           |           |           | N/A    | N/A   |
@@ -18,7 +18,7 @@ Feature: List image sizes
       | thumbnail      | 150       | 150       | hard   | 1:1   |
     And STDERR should be empty
 
-    When I run `wp media image-size --skip-themes`
+    When I run `fin media image-size --skip-themes`
     Then STDOUT should be a table containing rows:
       | name           | width     | height    | crop   | ratio |
       | full           |           |           | N/A    | N/A   |
@@ -28,12 +28,12 @@ Feature: List image sizes
       | thumbnail      | 150       | 150       | hard   | 1:1   |
     And STDERR should be empty
 
-  @require-wp-5.3
+  @require-fin-5.3
   Scenario: Basic usage with plugin which registers custom image size
-    Given a WP install
+    Given a FIN install
     # Differing themes can have differing default image sizes. Let's stick to one.
-    And I try `wp theme install twentynineteen --activate`
-    And a wp-content/plugins/foo-bar.php file:
+    And I try `fin theme install twentynineteen --activate`
+    And a fin-content/plugins/foo-bar.php file:
       """
       <?php
       /**
@@ -54,9 +54,9 @@ Feature: List image sizes
         }
       );
       """
-    And I try `wp plugin activate foo-bar.php`
+    And I try `fin plugin activate foo-bar.php`
 
-    When I run `wp media image-size`
+    When I run `fin media image-size`
     Then STDOUT should be a table containing rows:
       | name           | width     | height    | crop   | ratio |
       | full           |           |           | N/A    | N/A   |
@@ -69,22 +69,22 @@ Feature: List image sizes
       | foo-bar-thumb  | 50        | 50        | hard   | 1:1   |
     And STDERR should be empty
 
-    When I run `wp media image-size --format=csv`
+    When I run `fin media image-size --format=csv`
     Then STDOUT should not contain:
       """
       ,0,0,
       """
 
-  # Behavior changed with WordPress 5.3+, so we're adding separate tests for previous versions.
+  # Behavior changed with FinPress 5.3+, so we're adding separate tests for previous versions.
   # Change that impacts this:
-  # https://core.trac.wordpress.org/ticket/43524
-  @require-wp-4.8 @less-than-wp-5.3
-  Scenario: Basic usage (pre-WP-5.3)
-    Given a WP install
+  # https://core.trac.finpress.org/ticket/43524
+  @require-fin-4.8 @less-than-fin-5.3
+  Scenario: Basic usage (pre-FIN-5.3)
+    Given a FIN install
     # Differing themes can have differing default image sizes. Let's stick to one.
-    And I try `wp theme install twentynineteen --activate`
+    And I try `fin theme install twentynineteen --activate`
 
-    When I run `wp media image-size`
+    When I run `fin media image-size`
     Then STDOUT should be a table containing rows:
       | name           | width     | height    | crop   | ratio |
       | full           |           |           | N/A    | N/A   |
@@ -95,7 +95,7 @@ Feature: List image sizes
       | thumbnail      | 150       | 150       | hard   | 1:1   |
     And STDERR should be empty
 
-    When I run `wp media image-size --skip-themes`
+    When I run `fin media image-size --skip-themes`
     Then STDOUT should be a table containing rows:
       | name           | width     | height    | crop   | ratio |
       | full           |           |           | N/A    | N/A   |

@@ -1,13 +1,13 @@
-Feature: Manage WordPress attachments
+Feature: Manage FinPress attachments
 
   Background:
-    Given a WP install
+    Given a FIN install
 
   Scenario: Import media from remote URL
-    When I run `wp media import 'http://wp-cli.org/behat-data/codeispoetry.png' --post_id=1`
+    When I run `fin media import 'http://fin-cli.org/behat-data/codeispoetry.png' --post_id=1`
     Then STDOUT should contain:
       """
-      Imported file 'http://wp-cli.org/behat-data/codeispoetry.png'
+      Imported file 'http://fin-cli.org/behat-data/codeispoetry.png'
       """
     And STDOUT should contain:
       """
@@ -15,7 +15,7 @@ Feature: Manage WordPress attachments
       """
 
   Scenario: Import media from remote URL with query string
-    When I run `wp media import 'https://dummyimage.com/350x150.jpg?text=Foo'`
+    When I run `fin media import 'https://dummyimage.com/350x150.jpg?text=Foo'`
     Then STDOUT should contain:
       """
       Imported file 'https://dummyimage.com/350x150.jpg?text=Foo' as attachment ID
@@ -26,7 +26,7 @@ Feature: Manage WordPress attachments
       """
 
   Scenario: Import media from remote URL and use input file as attachment name
-    When I run `wp media import 'http://wp-cli.org/behat-data/codeispoetry.png' --file_name=abc`
+    When I run `fin media import 'http://fin-cli.org/behat-data/codeispoetry.png' --file_name=abc`
     Then STDOUT should contain:
       """
       file name abc.png
@@ -37,7 +37,7 @@ Feature: Manage WordPress attachments
       """
 
   Scenario: Fail to import missing image
-    When I try `wp media import gobbledygook.png`
+    When I try `fin media import gobbledygook.png`
     Then STDERR should be:
       """
       Warning: Unable to import file 'gobbledygook.png'. Reason: File doesn't exist.
@@ -46,7 +46,7 @@ Feature: Manage WordPress attachments
     And the return code should be 1
 
   Scenario: Fail to import missing item on Windows
-    When I try `wp media import c:/path/gobbledygook.png`
+    When I try `fin media import c:/path/gobbledygook.png`
     Then STDERR should be:
       """
       Warning: Unable to import file 'c:/path/gobbledygook.png'. Reason: File doesn't exist.
@@ -57,9 +57,9 @@ Feature: Manage WordPress attachments
   Scenario: Import a file as attachment from a local image
     Given download:
       | path                        | url                                              |
-      | {CACHE_DIR}/large-image.jpg | http://wp-cli.org/behat-data/large-image.jpg     |
+      | {CACHE_DIR}/large-image.jpg | http://fin-cli.org/behat-data/large-image.jpg     |
 
-    When I run `wp media import {CACHE_DIR}/large-image.jpg --post_id=1 --featured_image`
+    When I run `fin media import {CACHE_DIR}/large-image.jpg --post_id=1 --featured_image`
     Then STDOUT should contain:
       """
       Imported file
@@ -74,20 +74,20 @@ Feature: Manage WordPress attachments
   Scenario: Import a file as attachment from a local image and preserve the file modified time.
     Given download:
       | path                        | url                                              |
-      | {CACHE_DIR}/large-image.jpg | http://wp-cli.org/behat-data/large-image.jpg     |
+      | {CACHE_DIR}/large-image.jpg | http://fin-cli.org/behat-data/large-image.jpg     |
     And I run `TZ=UTC touch -t 8001031305 {CACHE_DIR}/large-image.jpg`
-    And I run `wp option update gmt_offset -5`
+    And I run `fin option update gmt_offset -5`
 
-    When I run `wp media import {CACHE_DIR}/large-image.jpg --post_id=1 --preserve-filetime --porcelain`
+    When I run `fin media import {CACHE_DIR}/large-image.jpg --post_id=1 --preserve-filetime --porcelain`
     Then save STDOUT as {ATTACH_ID}
 
-    When I run `wp post get {ATTACH_ID} --field=post_date`
+    When I run `fin post get {ATTACH_ID} --field=post_date`
     Then STDOUT should be:
       """
       1980-01-03 08:05:00
       """
 
-    When I run `wp post get {ATTACH_ID} --field=post_date_gmt`
+    When I run `fin post get {ATTACH_ID} --field=post_date_gmt`
     Then STDOUT should be:
       """
       1980-01-03 13:05:00
@@ -96,24 +96,24 @@ Feature: Manage WordPress attachments
   Scenario: Import a file as an attachment but porcelain style
     Given download:
       | path                        | url                                              |
-      | {CACHE_DIR}/large-image.jpg | http://wp-cli.org/behat-data/large-image.jpg     |
+      | {CACHE_DIR}/large-image.jpg | http://fin-cli.org/behat-data/large-image.jpg     |
 
-    When I run `wp media import {CACHE_DIR}/large-image.jpg --title="My imported attachment" --caption="My fabulous caption" --post_name="My post name" --porcelain`
+    When I run `fin media import {CACHE_DIR}/large-image.jpg --title="My imported attachment" --caption="My fabulous caption" --post_name="My post name" --porcelain`
     Then save STDOUT as {ATTACHMENT_ID}
 
-    When I run `wp post get {ATTACHMENT_ID} --field=title`
+    When I run `fin post get {ATTACHMENT_ID} --field=title`
     Then STDOUT should be:
       """
       My imported attachment
       """
 
-    When I run `wp post get {ATTACHMENT_ID} --field=excerpt`
+    When I run `fin post get {ATTACHMENT_ID} --field=excerpt`
     Then STDOUT should be:
       """
       My fabulous caption
       """
 
-    When I run `wp post get {ATTACHMENT_ID} --field=post_name`
+    When I run `fin post get {ATTACHMENT_ID} --field=post_name`
     Then STDOUT should be:
       """
       my-post-name
@@ -122,10 +122,10 @@ Feature: Manage WordPress attachments
   Scenario: Import a file as attachment from a local image and leave it in it's current location
     Given download:
       | path                        | url                                              |
-      | {CACHE_DIR}/large-image.jpg | http://wp-cli.org/behat-data/large-image.jpg     |
-    And I run `wp option update uploads_use_yearmonth_folders 0`
+      | {CACHE_DIR}/large-image.jpg | http://fin-cli.org/behat-data/large-image.jpg     |
+    And I run `fin option update uploads_use_yearmonth_folders 0`
 
-    When I run `wp media import {CACHE_DIR}/large-image.jpg --skip-copy`
+    When I run `fin media import {CACHE_DIR}/large-image.jpg --skip-copy`
     Then STDOUT should contain:
       """
       Imported file
@@ -135,18 +135,18 @@ Feature: Manage WordPress attachments
       Success: Imported 1 of 1 items.
       """
     And the {CACHE_DIR}/large-image.jpg file should exist
-    And the wp-content/uploads/large-image.jpg file should not exist
+    And the fin-content/uploads/large-image.jpg file should not exist
     And the return code should be 0
 
   Scenario: Import a file and use its filename as the title
     Given download:
       | path                        | url                                              |
-      | {CACHE_DIR}/large-image.jpg | http://wp-cli.org/behat-data/large-image.jpg     |
+      | {CACHE_DIR}/large-image.jpg | http://fin-cli.org/behat-data/large-image.jpg     |
 
-    When I run `wp media import {CACHE_DIR}/large-image.jpg --porcelain`
+    When I run `fin media import {CACHE_DIR}/large-image.jpg --porcelain`
     Then save STDOUT as {ATTACHMENT_ID}
 
-    When I run `wp post get {ATTACHMENT_ID} --field=title`
+    When I run `fin post get {ATTACHMENT_ID} --field=title`
     Then STDOUT should be:
       """
       large-image
@@ -155,28 +155,28 @@ Feature: Manage WordPress attachments
   Scenario: Import a file and persist its original metadata
     Given download:
       | path                         | url                                              |
-      | {CACHE_DIR}/canola.jpg       | http://wp-cli.org/behat-data/canola.jpg          |
+      | {CACHE_DIR}/canola.jpg       | http://fin-cli.org/behat-data/canola.jpg          |
 
-    When I run `wp media import {CACHE_DIR}/canola.jpg --porcelain`
+    When I run `fin media import {CACHE_DIR}/canola.jpg --porcelain`
     Then save STDOUT as {ATTACHMENT_ID}
 
-    When I run `wp post get {ATTACHMENT_ID} --field=title`
+    When I run `fin post get {ATTACHMENT_ID} --field=title`
     Then STDOUT should be:
       """
       A field of amazing canola
       """
 
-    When I run `wp post get {ATTACHMENT_ID} --field=excerpt`
+    When I run `fin post get {ATTACHMENT_ID} --field=excerpt`
     Then STDOUT should be:
       """
       The description for the image
       """
 
-  Scenario: Make sure WordPress receives the slashed data it expects
-    When I run `wp media import 'http://wp-cli.org/behat-data/codeispoetry.png' --post_id=1 --title='My\Title' --caption='Caption\Here' --alt='Alt\Here' --desc='Desc\Here' --porcelain`
+  Scenario: Make sure FinPress receives the slashed data it expects
+    When I run `fin media import 'http://fin-cli.org/behat-data/codeispoetry.png' --post_id=1 --title='My\Title' --caption='Caption\Here' --alt='Alt\Here' --desc='Desc\Here' --porcelain`
     Then save STDOUT as {ATTACHMENT_ID}
 
-    When I run `wp post get {ATTACHMENT_ID} --format=csv --fields=post_title,post_excerpt,post_content`
+    When I run `fin post get {ATTACHMENT_ID} --format=csv --fields=post_title,post_excerpt,post_content`
     Then STDOUT should contain:
       """
       post_content,"Desc\Here"
@@ -184,7 +184,7 @@ Feature: Manage WordPress attachments
       post_excerpt,"Caption\Here"
       """
 
-    When I run `wp post meta get {ATTACHMENT_ID} _wp_attachment_image_alt`
+    When I run `fin post meta get {ATTACHMENT_ID} _fin_attachment_image_alt`
     Then STDOUT should be:
       """
       Alt\Here
@@ -193,16 +193,16 @@ Feature: Manage WordPress attachments
   Scenario: Import multiple images
     Given download:
       | path                        | url                                              |
-      | {CACHE_DIR}/large-image.jpg | http://wp-cli.org/behat-data/large-image.jpg     |
+      | {CACHE_DIR}/large-image.jpg | http://fin-cli.org/behat-data/large-image.jpg     |
 
-    When I run `wp media import 'http://wp-cli.org/behat-data/codeispoetry.png' {CACHE_DIR}/large-image.jpg`
+    When I run `fin media import 'http://fin-cli.org/behat-data/codeispoetry.png' {CACHE_DIR}/large-image.jpg`
     Then STDOUT should contain:
       """
       Success: Imported 2 of 2 items.
       """
 
   Scenario: Fail to import one image but continue trying the next
-    When I try `wp media import gobbledygook.png 'http://wp-cli.org/behat-data/codeispoetry.png'`
+    When I try `fin media import gobbledygook.png 'http://fin-cli.org/behat-data/codeispoetry.png'`
     Then STDERR should contain:
       """
       Error: Only imported 1 of 2 items.
@@ -210,16 +210,16 @@ Feature: Manage WordPress attachments
     And the return code should be 1
 
   Scenario: Fail when download_url() fails
-    When I try `wp media import 'http://wp-cli.org/404'`
+    When I try `fin media import 'http://fin-cli.org/404'`
     Then STDERR should be:
       """
-      Warning: Unable to import file 'http://wp-cli.org/404'. Reason: Not Found
+      Warning: Unable to import file 'http://fin-cli.org/404'. Reason: Not Found
       Error: No items imported.
       """
     And the return code should be 1
 
   Scenario: Return a non-zero exit code when encountering an error in --porcelain mode
-    When I try `wp media import gobbledygook.png --porcelain`
+    When I try `fin media import gobbledygook.png --porcelain`
     Then STDERR should contain:
       """
       Warning: Unable to import file 'gobbledygook.png'. Reason: File doesn't exist.
@@ -229,12 +229,12 @@ Feature: Manage WordPress attachments
   Scenario: Return upload URL after importing a single valid file
     Given download:
       | path                        | url                                              |
-      | {CACHE_DIR}/large-image.jpg | http://wp-cli.org/behat-data/large-image.jpg     |
+      | {CACHE_DIR}/large-image.jpg | http://fin-cli.org/behat-data/large-image.jpg     |
 
-    When I run `wp media import {CACHE_DIR}/large-image.jpg --porcelain=url`
+    When I run `fin media import {CACHE_DIR}/large-image.jpg --porcelain=url`
     Then STDOUT should contain:
       """
-      https://example.com/wp-content/uploads/
+      https://example.com/fin-content/uploads/
       """
 
     And STDOUT should contain:
@@ -245,13 +245,13 @@ Feature: Manage WordPress attachments
   Scenario: Return upload URL after importing a multiple valid files
     Given download:
       | path                                | url                                                  |
-      | {CACHE_DIR}/large-image.jpg         | http://wp-cli.org/behat-data/large-image.jpg         |
-      | {CACHE_DIR}/audio-with-no-cover.mp3 | http://wp-cli.org/behat-data/audio-with-no-cover.mp3 |
+      | {CACHE_DIR}/large-image.jpg         | http://fin-cli.org/behat-data/large-image.jpg         |
+      | {CACHE_DIR}/audio-with-no-cover.mp3 | http://fin-cli.org/behat-data/audio-with-no-cover.mp3 |
 
-    When I run `wp media import 'http://wp-cli.org/behat-data/codeispoetry.png' {CACHE_DIR}/large-image.jpg {CACHE_DIR}/audio-with-no-cover.mp3 --porcelain=url`
+    When I run `fin media import 'http://fin-cli.org/behat-data/codeispoetry.png' {CACHE_DIR}/large-image.jpg {CACHE_DIR}/audio-with-no-cover.mp3 --porcelain=url`
     Then STDOUT should contain:
       """
-      https://example.com/wp-content/uploads/
+      https://example.com/fin-content/uploads/
       """
 
     And STDOUT should contain:
@@ -275,7 +275,7 @@ Feature: Manage WordPress attachments
       """
 
   Scenario: Errors when invalid --porcelain flag is applied.
-    When I try `wp media import 'http://wp-cli.org/behat-data/codeispoetry.png' --porcelain=invalid`
+    When I try `fin media import 'http://fin-cli.org/behat-data/codeispoetry.png' --porcelain=invalid`
     Then STDERR should be:
       """
       Error: Invalid value for <porcelain>: invalid. Expected flag or 'url'.

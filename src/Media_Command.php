@@ -1,6 +1,6 @@
 <?php
 
-use WP_CLI\Utils;
+use FIN_CLI\Utils;
 
 /**
  * Imports files as attachments, regenerates thumbnails, or lists registered image sizes.
@@ -8,7 +8,7 @@ use WP_CLI\Utils;
  * ## EXAMPLES
  *
  *     # Re-generate all thumbnails, without confirmation.
- *     $ wp media regenerate --yes
+ *     $ fin media regenerate --yes
  *     Found 3 images to regenerate.
  *     1/3 Regenerated thumbnails for "Sydney Harbor Bridge" (ID 760).
  *     2/3 Regenerated thumbnails for "Boardwalk" (ID 757).
@@ -16,12 +16,12 @@ use WP_CLI\Utils;
  *     Success: Regenerated 3 of 3 images.
  *
  *     # Import a local image and set it to be the featured image for a post.
- *     $ wp media import ~/Downloads/image.png --post_id=123 --title="A downloaded picture" --featured_image
+ *     $ fin media import ~/Downloads/image.png --post_id=123 --title="A downloaded picture" --featured_image
  *     Imported file '/home/person/Downloads/image.png' as attachment ID 1753 and attached to post 123 as featured image.
  *     Success: Imported 1 of 1 images.
  *
  *     # List all registered image sizes
- *     $ wp media image-size
+ *     $ fin media image-size
  *     +---------------------------+-------+--------+-------+
  *     | name                      | width | height | crop  |
  *     +---------------------------+-------+--------+-------+
@@ -34,20 +34,20 @@ use WP_CLI\Utils;
  *     +---------------------------+-------+--------+-------+
  *
  *     # Fix orientation for specific images.
- *     $ wp media fix-orientation 63
+ *     $ fin media fix-orientation 63
  *     1/1 Fixing orientation for "Portrait_6" (ID 63).
  *     Success: Fixed 1 of 1 images.
  *
- * @package wp-cli
+ * @package fin-cli
  */
-class Media_Command extends WP_CLI_Command {
+class Media_Command extends FIN_CLI_Command {
 
 	/**
-	 * Clear the WP object cache after this many regenerations/imports.
+	 * Clear the FIN object cache after this many regenerations/imports.
 	 *
 	 * @var integer
 	 */
-	const WP_CLEAR_OBJECT_CACHE_INTERVAL = 500;
+	const FIN_CLEAR_OBJECT_CACHE_INTERVAL = 500;
 
 	/**
 	 * Regenerates thumbnails for one or more attachments.
@@ -75,7 +75,7 @@ class Media_Command extends WP_CLI_Command {
 	 * ## EXAMPLES
 	 *
 	 *     # Regenerate thumbnails for given attachment IDs.
-	 *     $ wp media regenerate 123 124 125
+	 *     $ fin media regenerate 123 124 125
 	 *     Found 3 images to regenerate.
 	 *     1/3 Regenerated thumbnails for "Vertical Image" (ID 123).
 	 *     2/3 Regenerated thumbnails for "Horizontal Image" (ID 124).
@@ -83,7 +83,7 @@ class Media_Command extends WP_CLI_Command {
 	 *     Success: Regenerated 3 of 3 images.
 	 *
 	 *     # Regenerate all thumbnails, without confirmation.
-	 *     $ wp media regenerate --yes
+	 *     $ fin media regenerate --yes
 	 *     Found 3 images to regenerate.
 	 *     1/3 Regenerated thumbnails for "Sydney Harbor Bridge" (ID 760).
 	 *     2/3 Regenerated thumbnails for "Boardwalk" (ID 757).
@@ -91,7 +91,7 @@ class Media_Command extends WP_CLI_Command {
 	 *     Success: Regenerated 3 of 3 images.
 	 *
 	 *     # Re-generate all thumbnails that have IDs between 1000 and 2000.
-	 *     $ seq 1000 2000 | xargs wp media regenerate
+	 *     $ seq 1000 2000 | xargs fin media regenerate
 	 *     Found 4 images to regenerate.
 	 *     1/4 Regenerated thumbnails for "Vertical Featured Image" (ID 1027).
 	 *     2/4 Regenerated thumbnails for "Horizontal Featured Image" (ID 1022).
@@ -100,7 +100,7 @@ class Media_Command extends WP_CLI_Command {
 	 *     Success: Regenerated 4 of 4 images.
 	 *
 	 *     # Re-generate only the thumbnails of "large" image size for all images.
-	 *     $ wp media regenerate --image_size=large
+	 *     $ fin media regenerate --image_size=large
 	 *     Do you really want to regenerate the "large" image size for all images? [y/n] y
 	 *     Found 3 images to regenerate.
 	 *     1/3 Regenerated "large" thumbnail for "Sydney Harbor Bridge" (ID 760).
@@ -109,21 +109,21 @@ class Media_Command extends WP_CLI_Command {
 	 *     Success: Regenerated 3 of 3 images.
 	 */
 	public function regenerate( $args, $assoc_args = array() ) {
-		$assoc_args = wp_parse_args(
+		$assoc_args = fin_parse_args(
 			$assoc_args,
 			[ 'image_size' => '' ]
 		);
 
 		$image_size = $assoc_args['image_size'];
 		if ( $image_size && ! in_array( $image_size, get_intermediate_image_sizes(), true ) ) {
-			WP_CLI::error( sprintf( 'Unknown image size "%s".', $image_size ) );
+			FIN_CLI::error( sprintf( 'Unknown image size "%s".', $image_size ) );
 		}
 
 		if ( empty( $args ) ) {
 			if ( $image_size ) {
-				WP_CLI::confirm( sprintf( 'Do you really want to regenerate the "%s" image size for all images?', $image_size ), $assoc_args );
+				FIN_CLI::confirm( sprintf( 'Do you really want to regenerate the "%s" image size for all images?', $image_size ), $assoc_args );
 			} else {
-				WP_CLI::confirm( 'Do you really want to regenerate all images?', $assoc_args );
+				FIN_CLI::confirm( 'Do you really want to regenerate all images?', $assoc_args );
 			}
 		}
 
@@ -140,7 +140,7 @@ class Media_Command extends WP_CLI_Command {
 
 		$additional_mime_types = array();
 
-		if ( Utils\wp_version_compare( '4.7', '>=' ) ) {
+		if ( Utils\fin_version_compare( '4.7', '>=' ) ) {
 			$additional_mime_types[] = 'application/pdf';
 		}
 
@@ -148,11 +148,11 @@ class Media_Command extends WP_CLI_Command {
 		$count  = $images->post_count;
 
 		if ( ! $count ) {
-			WP_CLI::warning( 'No images found.' );
+			FIN_CLI::warning( 'No images found.' );
 			return;
 		}
 
-		WP_CLI::log(
+		FIN_CLI::log(
 			sprintf(
 				'Found %1$d %2$s to regenerate.',
 				$count,
@@ -170,8 +170,8 @@ class Media_Command extends WP_CLI_Command {
 		$skips     = 0;
 		foreach ( $images->posts as $post_id ) {
 			++$number;
-			if ( 0 === $number % self::WP_CLEAR_OBJECT_CACHE_INTERVAL ) {
-				Utils\wp_clear_object_cache();
+			if ( 0 === $number % self::FIN_CLEAR_OBJECT_CACHE_INTERVAL ) {
+				Utils\fin_clear_object_cache();
 			}
 			$this->process_regeneration( $post_id, $skip_delete, $only_missing, $delete_unknown, $image_size, $number . '/' . $count, $successes, $errors, $skips );
 		}
@@ -216,7 +216,7 @@ class Media_Command extends WP_CLI_Command {
 	 *
 	 * [--skip-copy]
 	 * : If set, media files (local only) are imported to the library but not moved on disk.
-	 * File names will not be run through wp_unique_filename() with this set.
+	 * File names will not be run through fin_unique_filename() with this set.
 	 *
 	 * [--preserve-filetime]
 	 * : Use the file modified time as the post published & modified dates.
@@ -235,35 +235,35 @@ class Media_Command extends WP_CLI_Command {
 	 * ## EXAMPLES
 	 *
 	 *     # Import all jpgs in the current user's "Pictures" directory, not attached to any post.
-	 *     $ wp media import ~/Pictures/**\/*.jpg
+	 *     $ fin media import ~/Pictures/**\/*.jpg
 	 *     Imported file '/home/person/Pictures/landscape-photo.jpg' as attachment ID 1751.
 	 *     Imported file '/home/person/Pictures/fashion-icon.jpg' as attachment ID 1752.
 	 *     Success: Imported 2 of 2 items.
 	 *
 	 *     # Import a local image and set it to be the post thumbnail for a post.
-	 *     $ wp media import ~/Downloads/image.png --post_id=123 --title="A downloaded picture" --featured_image
+	 *     $ fin media import ~/Downloads/image.png --post_id=123 --title="A downloaded picture" --featured_image
 	 *     Imported file '/home/person/Downloads/image.png' as attachment ID 1753 and attached to post 123 as featured image.
 	 *     Success: Imported 1 of 1 images.
 	 *
 	 *     # Import a local image, but set it as the featured image for all posts.
 	 *     # 1. Import the image and get its attachment ID.
 	 *     # 2. Assign the attachment ID as the featured image for all posts.
-	 *     $ ATTACHMENT_ID="$(wp media import ~/Downloads/image.png --porcelain)"
-	 *     $ wp post list --post_type=post --format=ids | xargs -d ' ' -I % wp post meta add % _thumbnail_id $ATTACHMENT_ID
+	 *     $ ATTACHMENT_ID="$(fin media import ~/Downloads/image.png --porcelain)"
+	 *     $ fin post list --post_type=post --format=ids | xargs -d ' ' -I % fin post meta add % _thumbnail_id $ATTACHMENT_ID
 	 *     Success: Added custom field.
 	 *     Success: Added custom field.
 	 *
 	 *     # Import an image from the web.
-	 *     $ wp media import http://s.wordpress.org/style/images/wp-header-logo.png --title='The WordPress logo' --alt="Semantic personal publishing"
-	 *     Imported file 'http://s.wordpress.org/style/images/wp-header-logo.png' as attachment ID 1755.
+	 *     $ fin media import http://s.finpress.org/style/images/fin-header-logo.png --title='The FinPress logo' --alt="Semantic personal publishing"
+	 *     Imported file 'http://s.finpress.org/style/images/fin-header-logo.png' as attachment ID 1755.
 	 *     Success: Imported 1 of 1 images.
 	 *
 	 *     # Get the URL for an attachment after import.
-	 *     $ wp media import http://s.wordpress.org/style/images/wp-header-logo.png --porcelain | xargs -I {} wp post list --post__in={} --field=url --post_type=attachment
-	 *     http://wordpress-develop.dev/wp-header-logo/
+	 *     $ fin media import http://s.finpress.org/style/images/fin-header-logo.png --porcelain | xargs -I {} fin post list --post__in={} --field=url --post_type=attachment
+	 *     http://finpress-develop.dev/fin-header-logo/
 	 */
 	public function import( $args, $assoc_args = array() ) {
-		$assoc_args = wp_parse_args(
+		$assoc_args = fin_parse_args(
 			$assoc_args,
 			array(
 				'file_name' => '',
@@ -288,12 +288,12 @@ class Media_Command extends WP_CLI_Command {
 
 		$porcelain = Utils\get_flag_value( $assoc_args, 'porcelain' );
 		if ( is_string( $porcelain ) && ! in_array( $porcelain, array( 'url' ), true ) ) {
-			WP_CLI::error( sprintf( 'Invalid value for <porcelain>: %s. Expected flag or \'url\'.', $porcelain ) );
+			FIN_CLI::error( sprintf( 'Invalid value for <porcelain>: %s. Expected flag or \'url\'.', $porcelain ) );
 		}
 
 		if ( isset( $assoc_args['post_id'] ) ) {
 			if ( ! get_post( $assoc_args['post_id'] ) ) {
-				WP_CLI::warning( 'Invalid --post_id' );
+				FIN_CLI::warning( 'Invalid --post_id' );
 				$assoc_args['post_id'] = false;
 			}
 		} else {
@@ -305,18 +305,18 @@ class Media_Command extends WP_CLI_Command {
 		$errors    = 0;
 		foreach ( $args as $file ) {
 			++$number;
-			if ( 0 === $number % self::WP_CLEAR_OBJECT_CACHE_INTERVAL ) {
-				Utils\wp_clear_object_cache();
+			if ( 0 === $number % self::FIN_CLEAR_OBJECT_CACHE_INTERVAL ) {
+				Utils\fin_clear_object_cache();
 			}
 
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- parse_url will only be used in absence of wp_parse_url.
-			$is_file_remote = function_exists( 'wp_parse_url' ) ? wp_parse_url( $file, PHP_URL_HOST ) : parse_url( $file, PHP_URL_HOST );
+			// phpcs:ignore FinPress.FIN.AlternativeFunctions.parse_url_parse_url -- parse_url will only be used in absence of fin_parse_url.
+			$is_file_remote = function_exists( 'fin_parse_url' ) ? fin_parse_url( $file, PHP_URL_HOST ) : parse_url( $file, PHP_URL_HOST );
 			$orig_filename  = $file;
 			$file_time      = '';
 
 			if ( empty( $is_file_remote ) ) {
 				if ( ! file_exists( $file ) ) {
-					WP_CLI::warning( "Unable to import file '$file'. Reason: File doesn't exist." );
+					FIN_CLI::warning( "Unable to import file '$file'. Reason: File doesn't exist." );
 					++$errors;
 					continue;
 				}
@@ -332,8 +332,8 @@ class Media_Command extends WP_CLI_Command {
 				}
 			} else {
 				$tempfile = download_url( $file );
-				if ( is_wp_error( $tempfile ) ) {
-					WP_CLI::warning(
+				if ( is_fin_error( $tempfile ) ) {
+					FIN_CLI::warning(
 						sprintf(
 							"Unable to import file '%s'. Reason: %s",
 							$file,
@@ -370,12 +370,12 @@ class Media_Command extends WP_CLI_Command {
 				$post_array['post_modified_gmt'] = gmdate( 'Y-m-d H:i:s', $file_time );
 			}
 
-			$post_array = wp_slash( $post_array );
+			$post_array = fin_slash( $post_array );
 
 			// use image exif/iptc data for title and caption defaults if possible
 			if ( empty( $post_array['post_title'] ) || empty( $post_array['post_excerpt'] ) ) {
 				// @codingStandardsIgnoreStart
-				$image_meta = @wp_read_image_metadata( $tempfile );
+				$image_meta = @fin_read_image_metadata( $tempfile );
 				// @codingStandardsIgnoreEnd
 				if ( ! empty( $image_meta ) ) {
 					if ( empty( $post_array['post_title'] ) && trim( $image_meta['title'] ) && ! is_numeric( sanitize_title( $image_meta['title'] ) ) ) {
@@ -393,13 +393,13 @@ class Media_Command extends WP_CLI_Command {
 			}
 
 			if ( Utils\get_flag_value( $assoc_args, 'skip-copy' ) ) {
-				$wp_filetype                  = wp_check_filetype( $file, null );
-				$post_array['post_mime_type'] = $wp_filetype['type'];
+				$fin_filetype                  = fin_check_filetype( $file, null );
+				$post_array['post_mime_type'] = $fin_filetype['type'];
 				$post_array['post_status']    = 'inherit';
 
-				$success = wp_insert_attachment( $post_array, $file, $assoc_args['post_id'] );
-				if ( is_wp_error( $success ) ) {
-					WP_CLI::warning(
+				$success = fin_insert_attachment( $post_array, $file, $assoc_args['post_id'] );
+				if ( is_fin_error( $success ) ) {
+					FIN_CLI::warning(
 						sprintf(
 							"Unable to insert file '%s'. Reason: %s",
 							$orig_filename,
@@ -409,12 +409,12 @@ class Media_Command extends WP_CLI_Command {
 					++$errors;
 					continue;
 				}
-				wp_update_attachment_metadata( $success, wp_generate_attachment_metadata( $success, $file ) );
+				fin_update_attachment_metadata( $success, fin_generate_attachment_metadata( $success, $file ) );
 			} else {
 				// Deletes the temporary file.
 				$success = media_handle_sideload( $file_array, $assoc_args['post_id'], $assoc_args['title'], $post_array );
-				if ( is_wp_error( $success ) ) {
-					WP_CLI::warning(
+				if ( is_fin_error( $success ) ) {
+					FIN_CLI::warning(
 						sprintf(
 							"Unable to import file '%s'. Reason: %s",
 							$orig_filename,
@@ -428,7 +428,7 @@ class Media_Command extends WP_CLI_Command {
 
 			// Set alt text
 			if ( $assoc_args['alt'] ) {
-				update_post_meta( $success, '_wp_attachment_image_alt', wp_slash( $assoc_args['alt'] ) );
+				update_post_meta( $success, '_fin_attachment_image_alt', fin_slash( $assoc_args['alt'] ) );
 			}
 
 			// Set as featured image, if --post_id and --featured_image are set
@@ -451,12 +451,12 @@ class Media_Command extends WP_CLI_Command {
 			if ( $porcelain ) {
 				if ( 'url' === strtolower( $porcelain ) ) {
 					$file_location = $this->get_real_attachment_url( $success );
-					WP_CLI::line( $file_location );
+					FIN_CLI::line( $file_location );
 				} else {
-					WP_CLI::line( $success );
+					FIN_CLI::line( $success );
 				}
 			} else {
-				WP_CLI::log(
+				FIN_CLI::log(
 					sprintf(
 						"Imported file '%s' as attachment ID %d%s.",
 						$orig_filename,
@@ -472,12 +472,12 @@ class Media_Command extends WP_CLI_Command {
 		if ( ! Utils\get_flag_value( $assoc_args, 'porcelain' ) ) {
 			Utils\report_batch_operation_results( $noun, 'import', count( $args ), $successes, $errors );
 		} elseif ( $errors ) {
-			WP_CLI::halt( 1 );
+			FIN_CLI::halt( 1 );
 		}
 	}
 
 	/**
-	 * Lists image sizes registered with WordPress.
+	 * Lists image sizes registered with FinPress.
 	 *
 	 * ## OPTIONS
 	 *
@@ -508,7 +508,7 @@ class Media_Command extends WP_CLI_Command {
 	 * ## EXAMPLES
 	 *
 	 *     # List all registered image sizes
-	 *     $ wp media image-size
+	 *     $ fin media image-size
 	 *     +---------------------------+-------+--------+-------+-------+
 	 *     | name                      | width | height | crop  | ratio |
 	 *     +---------------------------+-------+--------+-------+-------+
@@ -551,7 +551,7 @@ class Media_Command extends WP_CLI_Command {
 				'ratio'  => 'N/A',
 			)
 		);
-		WP_CLI\Utils\format_items( $assoc_args['format'], $sizes, explode( ',', $assoc_args['fields'] ) );
+		FIN_CLI\Utils\format_items( $assoc_args['format'], $sizes, explode( ',', $assoc_args['fields'] ) );
 	}
 
 	private function get_ratio( $width, $height ) {
@@ -579,7 +579,7 @@ class Media_Command extends WP_CLI_Command {
 		return $num1;
 	}
 
-	// wp_tempnam() inexplicably forces a .tmp extension, which spoils MIME type detection
+	// fin_tempnam() inexplicably forces a .tmp extension, which spoils MIME type detection
 	private function make_copy( $path ) {
 		$dir      = get_temp_dir();
 		$filename = Utils\basename( $path );
@@ -587,9 +587,9 @@ class Media_Command extends WP_CLI_Command {
 			$filename = time();
 		}
 
-		$filename = $dir . wp_unique_filename( $dir, $filename );
+		$filename = $dir . fin_unique_filename( $dir, $filename );
 		if ( ! copy( $path, $filename ) ) {
-			WP_CLI::error( "Could not create temporary file for $path." );
+			FIN_CLI::error( "Could not create temporary file for $path." );
 		}
 
 		return $filename;
@@ -614,19 +614,19 @@ class Media_Command extends WP_CLI_Command {
 		$fullsizepath = $this->get_attached_file( $id );
 
 		if ( false === $fullsizepath || ! file_exists( $fullsizepath ) ) {
-			WP_CLI::warning( "Can't find $att_desc." );
+			FIN_CLI::warning( "Can't find $att_desc." );
 			++$errors;
 			return;
 		}
 
 		$is_pdf = 'application/pdf' === get_post_mime_type( $id );
 
-		$original_meta = wp_get_attachment_metadata( $id );
+		$original_meta = fin_get_attachment_metadata( $id );
 
 		if ( $delete_unknown ) {
 			$this->delete_unknown_image_sizes( $id, $fullsizepath );
 
-			WP_CLI::log( "$progress Deleted unknown image sizes for $att_desc." );
+			FIN_CLI::log( "$progress Deleted unknown image sizes for $att_desc." );
 			++$successes;
 			return;
 		}
@@ -634,45 +634,45 @@ class Media_Command extends WP_CLI_Command {
 		$needs_regeneration = $this->needs_regeneration( $id, $fullsizepath, $is_pdf, $image_size, $skip_delete, $skip_it );
 
 		if ( $skip_it ) {
-			WP_CLI::log( "$progress Skipped $thumbnail_desc regeneration for $att_desc." );
+			FIN_CLI::log( "$progress Skipped $thumbnail_desc regeneration for $att_desc." );
 			++$skips;
 			return;
 		}
 
 		if ( $only_missing && ! $needs_regeneration ) {
-			WP_CLI::log( "$progress No $thumbnail_desc regeneration needed for $att_desc." );
+			FIN_CLI::log( "$progress No $thumbnail_desc regeneration needed for $att_desc." );
 			++$successes;
 			return;
 		}
 
-		$metadata = wp_generate_attachment_metadata( $id, $fullsizepath );
+		$metadata = fin_generate_attachment_metadata( $id, $fullsizepath );
 
 		// Note it's possible for no metadata to be generated for PDFs if restricted to a specific image size.
 		if ( empty( $metadata ) && ! ( $is_pdf && $image_size ) ) {
-			WP_CLI::warning( sprintf( 'No metadata. (ID %d)', $id ) );
-			WP_CLI::log( "$progress Couldn't regenerate thumbnails for $att_desc." );
+			FIN_CLI::warning( sprintf( 'No metadata. (ID %d)', $id ) );
+			FIN_CLI::log( "$progress Couldn't regenerate thumbnails for $att_desc." );
 			++$errors;
 			return;
 		}
 
 		// On read error, we might only get the filesize returned and nothing else.
 		if ( 1 === count( $metadata ) && array_key_exists( 'filesize', $metadata ) && ! ( $is_pdf && $image_size ) ) {
-			WP_CLI::warning( sprintf( 'Read error while retrieving metadata. (ID %d)', $id ) );
-			WP_CLI::log( "$progress Couldn't regenerate thumbnails for $att_desc." );
+			FIN_CLI::warning( sprintf( 'Read error while retrieving metadata. (ID %d)', $id ) );
+			FIN_CLI::log( "$progress Couldn't regenerate thumbnails for $att_desc." );
 			++$errors;
 			return;
 		}
 
 		if ( $image_size ) {
 			if ( $this->update_attachment_metadata_for_image_size( $id, $metadata, $image_size, $original_meta ) ) {
-				WP_CLI::log( "$progress Regenerated $thumbnail_desc for $att_desc." );
+				FIN_CLI::log( "$progress Regenerated $thumbnail_desc for $att_desc." );
 			} else {
-				WP_CLI::log( "$progress No $thumbnail_desc regeneration needed for $att_desc." );
+				FIN_CLI::log( "$progress No $thumbnail_desc regeneration needed for $att_desc." );
 			}
 		} else {
-			wp_update_attachment_metadata( $id, $metadata );
+			fin_update_attachment_metadata( $id, $metadata );
 
-			WP_CLI::log( "$progress Regenerated thumbnails for $att_desc." );
+			FIN_CLI::log( "$progress Regenerated thumbnails for $att_desc." );
 		}
 		++$successes;
 	}
@@ -711,15 +711,15 @@ class Media_Command extends WP_CLI_Command {
 		$skip_it = false;
 
 		// Note: zero-length string returned if no metadata, for instance if PDF or non-standard image (eg an SVG).
-		$metadata = wp_get_attachment_metadata( $att_id );
+		$metadata = fin_get_attachment_metadata( $att_id );
 
 		$image_sizes = $this->get_intermediate_image_sizes_for_attachment( $fullsizepath, $is_pdf, $metadata, $att_id );
 
 		// First check if no applicable editor currently available (non-destructive - ie old thumbnails not removed).
-		if ( is_wp_error( $image_sizes ) && 'image_no_editor' === $image_sizes->get_error_code() ) {
+		if ( is_fin_error( $image_sizes ) && 'image_no_editor' === $image_sizes->get_error_code() ) {
 			// Warn unless PDF or non-standard image.
 			if ( ! $is_pdf && is_array( $metadata ) && ! empty( $metadata['sizes'] ) ) {
-				WP_CLI::warning( sprintf( '%s (ID %d)', $image_sizes->get_error_message(), $att_id ) );
+				FIN_CLI::warning( sprintf( '%s (ID %d)', $image_sizes->get_error_message(), $att_id ) );
 			}
 			$skip_it = true;
 			return false;
@@ -740,9 +740,9 @@ class Media_Command extends WP_CLI_Command {
 		}
 
 		// Check for any other error (such as load error) apart from no editor available.
-		if ( is_wp_error( $image_sizes ) ) {
+		if ( is_fin_error( $image_sizes ) ) {
 			// Warn but assume it may be possible to regenerate and allow processing to continue and possibly fail.
-			WP_CLI::warning( sprintf( '%s (ID %d)', $image_sizes->get_error_message(), $att_id ) );
+			FIN_CLI::warning( sprintf( '%s (ID %d)', $image_sizes->get_error_message(), $att_id ) );
 			return true;
 		}
 
@@ -797,7 +797,7 @@ class Media_Command extends WP_CLI_Command {
 	/**
 	 * Returns image sizes for a given attachment.
 	 *
-	 * Like WP's get_intermediate_image_sizes(), but removes sizes that won't be generated for a particular attachment due to it being on or below their thresholds,
+	 * Like FIN's get_intermediate_image_sizes(), but removes sizes that won't be generated for a particular attachment due to it being on or below their thresholds,
 	 * and returns associative array with size name => width/height entries, resolved to crop values if applicable.
 	 *
 	 * @param string $fullsizepath Filepath of the attachment
@@ -805,17 +805,17 @@ class Media_Command extends WP_CLI_Command {
 	 * @param array  $metadata     Attachment metadata.
 	 * @param int    $att_id       Attachment ID.
 	 *
-	 * @return array|WP_Error Image sizes on success, WP_Error instance otherwise.
+	 * @return array|FIN_Error Image sizes on success, FIN_Error instance otherwise.
 	 */
 	private function get_intermediate_image_sizes_for_attachment( $fullsizepath, $is_pdf, $metadata, $att_id ) {
 
 		// Need to get width, height of attachment for image_resize_dimensions().
-		$editor = wp_get_image_editor( $fullsizepath );
-		if ( is_wp_error( $editor ) ) {
+		$editor = fin_get_image_editor( $fullsizepath );
+		if ( is_fin_error( $editor ) ) {
 			return $editor;
 		}
 		$result = $editor->load();
-		if ( is_wp_error( $result ) ) {
+		if ( is_fin_error( $result ) ) {
 			unset( $editor );
 			return $result;
 		}
@@ -837,50 +837,50 @@ class Media_Command extends WP_CLI_Command {
 		return $sizes;
 	}
 
-	// Like WP's get_intermediate_image_sizes(), but returns associative array with name => size info entries (and caters for PDFs also).
+	// Like FIN's get_intermediate_image_sizes(), but returns associative array with name => size info entries (and caters for PDFs also).
 	private function get_intermediate_sizes( $is_pdf, $metadata, $att_id ) {
 		if ( $is_pdf ) {
-			// Copied from wp_generate_attachment_metadata() in "wp-admin/includes/image.php".
+			// Copied from fin_generate_attachment_metadata() in "fin-admin/includes/image.php".
 			$fallback_sizes = array(
 				'thumbnail',
 				'medium',
 				'large',
 			);
-			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Calling native WordPress hook.
+			// phpcs:ignore FinPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Calling native FinPress hook.
 			$intermediate_image_sizes = apply_filters( 'fallback_intermediate_image_sizes', $fallback_sizes, $metadata );
 		} else {
 			$intermediate_image_sizes = get_intermediate_image_sizes();
 		}
 
-		// Adapted from wp_generate_attachment_metadata() in "wp-admin/includes/image.php".
+		// Adapted from fin_generate_attachment_metadata() in "fin-admin/includes/image.php".
 
-		if ( function_exists( 'wp_get_additional_image_sizes' ) ) {
-			$_wp_additional_image_sizes = wp_get_additional_image_sizes();
+		if ( function_exists( 'fin_get_additional_image_sizes' ) ) {
+			$_fin_additional_image_sizes = fin_get_additional_image_sizes();
 		} else {
-			// For WP < 4.7.0.
-			global $_wp_additional_image_sizes;
-			if ( ! $_wp_additional_image_sizes ) {
-				// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Used as a fallback for WordPress version less than 4.7.0 as function wp_get_additional_image_sizes didn't exist then.
-				$_wp_additional_image_sizes = array();
+			// For FIN < 4.7.0.
+			global $_fin_additional_image_sizes;
+			if ( ! $_fin_additional_image_sizes ) {
+				// phpcs:ignore FinPress.FIN.GlobalVariablesOverride.Prohibited -- Used as a fallback for FinPress version less than 4.7.0 as function fin_get_additional_image_sizes didn't exist then.
+				$_fin_additional_image_sizes = array();
 			}
 		}
 
 		$sizes = array();
 		foreach ( $intermediate_image_sizes as $s ) {
-			if ( isset( $_wp_additional_image_sizes[ $s ]['width'] ) ) {
-				$sizes[ $s ]['width'] = (int) $_wp_additional_image_sizes[ $s ]['width'];
+			if ( isset( $_fin_additional_image_sizes[ $s ]['width'] ) ) {
+				$sizes[ $s ]['width'] = (int) $_fin_additional_image_sizes[ $s ]['width'];
 			} else {
 				$sizes[ $s ]['width'] = (int) get_option( "{$s}_size_w" );
 			}
 
-			if ( isset( $_wp_additional_image_sizes[ $s ]['height'] ) ) {
-				$sizes[ $s ]['height'] = (int) $_wp_additional_image_sizes[ $s ]['height'];
+			if ( isset( $_fin_additional_image_sizes[ $s ]['height'] ) ) {
+				$sizes[ $s ]['height'] = (int) $_fin_additional_image_sizes[ $s ]['height'];
 			} else {
 				$sizes[ $s ]['height'] = (int) get_option( "{$s}_size_h" );
 			}
 
-			if ( isset( $_wp_additional_image_sizes[ $s ]['crop'] ) ) {
-				$sizes[ $s ]['crop'] = (bool) $_wp_additional_image_sizes[ $s ]['crop'];
+			if ( isset( $_fin_additional_image_sizes[ $s ]['crop'] ) ) {
+				$sizes[ $s ]['crop'] = (bool) $_fin_additional_image_sizes[ $s ]['crop'];
 				// Force PDF thumbnails to be soft crops.
 			} elseif ( $is_pdf && 'thumbnail' === $s ) {
 				$sizes[ $s ]['crop'] = false;
@@ -891,11 +891,11 @@ class Media_Command extends WP_CLI_Command {
 
 		// Check here that not PDF (as filter not applied in core if is) and `$metadata` is array (as may not be and filter only applied in core when is).
 		if ( ! $is_pdf && is_array( $metadata ) ) {
-			if ( Utils\wp_version_compare( '5.3', '>=' ) ) {
-				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Calling native WordPress hook.
+			if ( Utils\fin_version_compare( '5.3', '>=' ) ) {
+				// phpcs:ignore FinPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Calling native FinPress hook.
 				$sizes = apply_filters( 'intermediate_image_sizes_advanced', $sizes, $metadata, $att_id );
 			} else {
-				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Calling native WordPress hook.
+				// phpcs:ignore FinPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Calling native FinPress hook.
 				$sizes = apply_filters( 'intermediate_image_sizes_advanced', $sizes, $metadata );
 			}
 		}
@@ -903,7 +903,7 @@ class Media_Command extends WP_CLI_Command {
 		return $sizes;
 	}
 
-	// Add filters to only process a particular intermediate image size in wp_generate_attachment_metadata().
+	// Add filters to only process a particular intermediate image size in fin_generate_attachment_metadata().
 	private function add_image_size_filters( $image_size ) {
 		$image_size_filters = array();
 
@@ -949,14 +949,14 @@ class Media_Command extends WP_CLI_Command {
 		// If have metadata for image_size.
 		if ( ! empty( $new_metadata['sizes'][ $image_size ] ) ) {
 			$metadata['sizes'][ $image_size ] = $new_metadata['sizes'][ $image_size ];
-			wp_update_attachment_metadata( $id, $metadata );
+			fin_update_attachment_metadata( $id, $metadata );
 			return true;
 		}
 
 		// Else remove unused metadata if any.
 		if ( ! empty( $metadata['sizes'][ $image_size ] ) ) {
 			unset( $metadata['sizes'][ $image_size ] );
-			wp_update_attachment_metadata( $id, $metadata );
+			fin_update_attachment_metadata( $id, $metadata );
 			// Treat removing unused metadata as no change.
 		}
 		return false;
@@ -968,7 +968,7 @@ class Media_Command extends WP_CLI_Command {
 	 * @param array $args                  The query arguments to use. Optional.
 	 * @param array $additional_mime_types The additional mime types to search for. Optional.
 	 *
-	 * @return WP_Query The query result.
+	 * @return FIN_Query The query result.
 	 */
 	private function get_images( $args = array(), $additional_mime_types = array() ) {
 		$mime_types = array_merge( array( 'image' ), $additional_mime_types );
@@ -984,7 +984,7 @@ class Media_Command extends WP_CLI_Command {
 			'update_post_term_cache' => false,
 		);
 
-		return new WP_Query( $query_args );
+		return new FIN_Query( $query_args );
 	}
 
 	/**
@@ -995,7 +995,7 @@ class Media_Command extends WP_CLI_Command {
 	private function get_registered_image_sizes() {
 		$image_sizes = array();
 
-		$all_sizes = $this->wp_get_registered_image_subsizes();
+		$all_sizes = $this->fin_get_registered_image_subsizes();
 
 		foreach ( $all_sizes as $size => $size_args ) {
 			$crop = filter_var( $size_args['crop'], FILTER_VALIDATE_BOOLEAN );
@@ -1015,21 +1015,21 @@ class Media_Command extends WP_CLI_Command {
 	/**
 	* Returns a normalized list of all currently registered image sub-sizes.
 	*
-	* If exists, uses output of wp_get_registered_image_subsizes() function (introduced in WP 5.3).
-	* Definition of this method is modified version of core function wp_get_registered_image_subsizes().
+	* If exists, uses output of fin_get_registered_image_subsizes() function (introduced in FIN 5.3).
+	* Definition of this method is modified version of core function fin_get_registered_image_subsizes().
 	*
-	* @global array $_wp_additional_image_sizes
+	* @global array $_fin_additional_image_sizes
 	*
 	* @return array[] Associative array of arrays of image sub-size information, keyed by image size name.
 	*/
-	private function wp_get_registered_image_subsizes() {
-		if ( Utils\wp_version_compare( '5.3', '>=' ) ) {
-			return wp_get_registered_image_subsizes();
+	private function fin_get_registered_image_subsizes() {
+		if ( Utils\fin_version_compare( '5.3', '>=' ) ) {
+			return fin_get_registered_image_subsizes();
 		}
 
-		global $_wp_additional_image_sizes;
+		global $_fin_additional_image_sizes;
 
-		$additional_sizes = $_wp_additional_image_sizes ? $_wp_additional_image_sizes : array();
+		$additional_sizes = $_fin_additional_image_sizes ? $_fin_additional_image_sizes : array();
 
 		$all_sizes = array();
 
@@ -1089,19 +1089,19 @@ class Media_Command extends WP_CLI_Command {
 	 * ## EXAMPLES
 	 *
 	 *     # Fix orientation for all images.
-	 *     $ wp media fix-orientation
+	 *     $ fin media fix-orientation
 	 *     1/3 Fixing orientation for "Landscape_4" (ID 62).
 	 *     2/3 Fixing orientation for "Landscape_3" (ID 61).
 	 *     3/3 Fixing orientation for "Landscape_2" (ID 60).
 	 *     Success: Fixed 3 of 3 images.
 	 *
 	 *     # Fix orientation dry run.
-	 *     $ wp media fix-orientation 63 --dry-run
+	 *     $ fin media fix-orientation 63 --dry-run
 	 *     1/1 "Portrait_6" (ID 63) will be affected.
 	 *     Success: 1 of 1 image will be affected.
 	 *
 	 *     # Fix orientation for specific images.
-	 *     $ wp media fix-orientation 63
+	 *     $ fin media fix-orientation 63
 	 *     1/1 Fixing orientation for "Portrait_6" (ID 63).
 	 *     Success: Fixed 1 of 1 images.
 	 *
@@ -1111,9 +1111,9 @@ class Media_Command extends WP_CLI_Command {
 
 		// EXIF is required to read image metadata for orientation.
 		if ( ! extension_loaded( 'exif' ) ) {
-			WP_CLI::error( "'EXIF' extension is not loaded, it is required for this operation." );
+			FIN_CLI::error( "'EXIF' extension is not loaded, it is required for this operation." );
 		} elseif ( ! function_exists( 'exif_read_data' ) ) {
-			WP_CLI::error( "Function 'exif_read_data' does not exist, it is required for this operation." );
+			FIN_CLI::error( "Function 'exif_read_data' does not exist, it is required for this operation." );
 		}
 
 		$images  = $this->get_images( $args );
@@ -1121,7 +1121,7 @@ class Media_Command extends WP_CLI_Command {
 		$dry_run = Utils\get_flag_value( $assoc_args, 'dry-run' );
 
 		if ( ! $count ) {
-			WP_CLI::error( 'No images found.' );
+			FIN_CLI::error( 'No images found.' );
 		}
 
 		$number    = 0;
@@ -1129,14 +1129,14 @@ class Media_Command extends WP_CLI_Command {
 		$errors    = 0;
 		foreach ( $images->posts as $post_id ) {
 			++$number;
-			if ( 0 === $number % self::WP_CLEAR_OBJECT_CACHE_INTERVAL ) {
-				Utils\wp_clear_object_cache();
+			if ( 0 === $number % self::FIN_CLEAR_OBJECT_CACHE_INTERVAL ) {
+				Utils\fin_clear_object_cache();
 			}
 			$this->process_orientation_fix( $post_id, "{$number}/{$count}", $successes, $errors, $dry_run );
 		}
 
 		if ( Utils\get_flag_value( $assoc_args, 'dry-run' ) ) {
-			WP_CLI::success( sprintf( '%s of %s %s will be affected.', $successes, $count, Utils\pluralize( 'image', $count ) ) );
+			FIN_CLI::success( sprintf( '%s of %s %s will be affected.', $successes, $count, Utils\pluralize( 'image', $count ) ) );
 		} else {
 			Utils\report_batch_operation_results( 'image', 'fix', $count, $successes, $errors );
 		}
@@ -1168,30 +1168,30 @@ class Media_Command extends WP_CLI_Command {
 		$full_size_path = $this->get_attached_file( $id );
 
 		if ( false === $full_size_path || ! file_exists( $full_size_path ) ) {
-			WP_CLI::warning( "Can't find {$att_desc}." );
+			FIN_CLI::warning( "Can't find {$att_desc}." );
 			++$errors;
 			return;
 		}
 
 		// Get current metadata of the attachment.
-		$metadata   = wp_generate_attachment_metadata( $id, $full_size_path );
+		$metadata   = fin_generate_attachment_metadata( $id, $full_size_path );
 		$image_meta = ! empty( $metadata['image_meta'] ) ? $metadata['image_meta'] : [];
 
 		if ( isset( $image_meta['orientation'] ) && absint( $image_meta['orientation'] ) > 1 ) {
 			if ( ! $dry_run ) {
-				WP_CLI::log( "{$progress} Fixing orientation for {$att_desc}." );
+				FIN_CLI::log( "{$progress} Fixing orientation for {$att_desc}." );
 				if ( false !== $this->flip_rotate_image( $id, $metadata, $image_meta, $full_size_path ) ) {
 					++$successes;
 				} else {
 					++$errors;
-					WP_CLI::log( "Couldn't fix orientation for {$att_desc}." );
+					FIN_CLI::log( "Couldn't fix orientation for {$att_desc}." );
 				}
 			} else {
-				WP_CLI::log( "{$progress} {$att_desc} will be affected." );
+				FIN_CLI::log( "{$progress} {$att_desc} will be affected." );
 				++$successes;
 			}
 		} else {
-			WP_CLI::log( "{$progress} No orientation fix required for {$att_desc}." );
+			FIN_CLI::log( "{$progress} No orientation fix required for {$att_desc}." );
 		}
 	}
 
@@ -1206,9 +1206,9 @@ class Media_Command extends WP_CLI_Command {
 	 * @return bool Whether the image rotation operation succeeded.
 	 */
 	private function flip_rotate_image( $id, $metadata, $image_meta, $full_size_path ) {
-		$editor = wp_get_image_editor( $full_size_path );
+		$editor = fin_get_image_editor( $full_size_path );
 
-		if ( ! is_wp_error( $editor ) ) {
+		if ( ! is_fin_error( $editor ) ) {
 			$operations = $this->calculate_transformation( (int) $image_meta['orientation'] );
 
 			// Rotate image if required.
@@ -1223,11 +1223,11 @@ class Media_Command extends WP_CLI_Command {
 
 			// Save the image and generate metadata.
 			$editor->save( $full_size_path );
-			$metadata   = wp_generate_attachment_metadata( $id, $full_size_path );
+			$metadata   = fin_generate_attachment_metadata( $id, $full_size_path );
 			$image_meta = empty( $metadata['image_meta'] ) ? [] : $metadata['image_meta'];
 
 			// Update attachment metadata with newly generated data.
-			wp_update_attachment_metadata( $id, $metadata );
+			fin_update_attachment_metadata( $id, $metadata );
 
 			if ( isset( $image_meta['orientation'] ) && absint( $image_meta['orientation'] ) === 0 ) {
 				return true;
@@ -1292,17 +1292,17 @@ class Media_Command extends WP_CLI_Command {
 	/**
 	 * Add compatibility indirection to get_attached_file().
 	 *
-	 * In WordPress 5.3, behavior changed to account for automatic resizing of
+	 * In FinPress 5.3, behavior changed to account for automatic resizing of
 	 * big image files.
 	 *
-	 * @see https://core.trac.wordpress.org/ticket/47873
+	 * @see https://core.trac.finpress.org/ticket/47873
 	 *
 	 * @param int $attachment_id ID of the attachment to get the filepath for.
 	 * @return string|false Filepath of the attachment, or false if not found.
 	 */
 	private function get_attached_file( $attachment_id ) {
-		if ( function_exists( 'wp_get_original_image_path' ) ) {
-			$filepath = wp_get_original_image_path( $attachment_id );
+		if ( function_exists( 'fin_get_original_image_path' ) ) {
+			$filepath = fin_get_original_image_path( $attachment_id );
 
 			if ( false !== $filepath ) {
 				return $filepath;
@@ -1313,26 +1313,26 @@ class Media_Command extends WP_CLI_Command {
 	}
 
 	/**
-	 * Image-friendly alternative to wp_get_attachment_url(). Will return the full size URL of an image instead of the `-scaled` version.
+	 * Image-friendly alternative to fin_get_attachment_url(). Will return the full size URL of an image instead of the `-scaled` version.
 	 *
-	 * In WordPress 5.3, behavior changed to account for automatic resizing of
+	 * In FinPress 5.3, behavior changed to account for automatic resizing of
 	 * big image files.
 	 *
-	 * @see https://core.trac.wordpress.org/ticket/47873
+	 * @see https://core.trac.finpress.org/ticket/47873
 	 *
 	 * @param int $attachment_id ID of the attachment to get the URL for.
 	 * @return string|false URL of the attachment, or false if not found.
 	 */
 	private function get_real_attachment_url( $attachment_id ) {
-		if ( function_exists( 'wp_get_original_image_url' ) ) {
-			$url = wp_get_original_image_url( $attachment_id );
+		if ( function_exists( 'fin_get_original_image_url' ) ) {
+			$url = fin_get_original_image_url( $attachment_id );
 
 			if ( false !== $url ) {
 				return $url;
 			}
 		}
 
-		return wp_get_attachment_url( $attachment_id );
+		return fin_get_attachment_url( $attachment_id );
 	}
 
 	/**
@@ -1362,9 +1362,9 @@ class Media_Command extends WP_CLI_Command {
 	 * @return void
 	 */
 	private function delete_unknown_image_sizes( $id, $fullsizepath ) {
-		$original_meta = wp_get_attachment_metadata( $id );
+		$original_meta = fin_get_attachment_metadata( $id );
 
-		$image_sizes = wp_list_pluck( $this->get_registered_image_sizes(), 'name' );
+		$image_sizes = fin_list_pluck( $this->get_registered_image_sizes(), 'name' );
 
 		$dir_path = dirname( $fullsizepath ) . '/';
 
@@ -1395,6 +1395,6 @@ class Media_Command extends WP_CLI_Command {
 			}
 		}
 
-		wp_update_attachment_metadata( $id, $original_meta );
+		fin_update_attachment_metadata( $id, $original_meta );
 	}
 }
